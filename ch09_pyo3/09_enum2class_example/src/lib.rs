@@ -1,0 +1,54 @@
+use pyo3::prelude::*;
+
+#[pymodule]
+mod enum2class_example {
+    use pyo3::prelude::*;
+
+    #[pyclass(eq, eq_int)]
+    #[derive(PartialEq)]
+    enum ExitCode {
+        Success = 0,
+        GeneralError = 1,
+        // 根據 shell 標準，126 代表 "命令無法執行"
+        PermissionDenied = 126,
+        // 127 代表 "找不到命令"
+        CommandNotFound = 127,
+    }
+
+    #[pyfunction]
+    fn run_cli_tool(command: &str, as_root: bool) -> ExitCode {
+        if command.starts_with("sudo") && !as_root {
+            // 模擬權限不足的狀況
+            return ExitCode::PermissionDenied;
+        }
+        if command.is_empty() {
+            return ExitCode::CommandNotFound;
+        }
+        // ... 假設這裡有複雜的工具執行邏輯 ...
+        println!("Executing command: '{}'", command);
+        ExitCode::Success
+    }
+
+    #[pyclass]
+    enum Notification {
+        // 結構體變體：欄位有明確名稱
+        Email { recipient: String, subject: String },
+        // 元組變體：欄位沒有名稱
+        Sms(String), // (電話號碼)
+
+        // 不攜帶資料的變體，必須寫成空元組
+        NoOp(),
+    }
+
+    #[pyfunction]
+    fn create_notification(target: &str) -> Notification {
+        if target.contains('@') {
+            Notification::Email {
+                recipient: target.to_string(),
+                subject: "來自 Rust 的問候".to_string(),
+            }
+        } else {
+            Notification::Sms(target.to_string())
+        }
+    }
+}
